@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Squat Check</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--card:#f4f5f7;--ok:#1a7f37;--bad:#c62828;--na:#8a6d00}
+@media(prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#eee;--card:#23262b;--ok:#4cc26a;--bad:#ff6b6b;--na:#e0b84a}}
+body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:10px;padding:14px;margin:12px 0}
+.stage{position:relative}video{width:100%;display:block;border-radius:8px}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bar{height:8px;background:#8884;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#3b82f6}
+.r{font-weight:600}.meets{color:var(--ok)}.does{color:var(--bad)}.cannot{color:var(--na)}
+.f{border-top:1px solid #8884;padding:8px 0;cursor:pointer}small{opacity:.75}
+</style></head><body>
+<h1>Squat Check</h1>
+<div class="card"><b>Record tips:</b> side view, whole body (head to feet) in frame, camera fixed at hip height, good light, plain clothing, bar visible. Back squat with a barbell.<br>
+<small>Formats: MP4, MOV, WEBM · max 90 s · max 100 MB · several reps are fine. Assessment follows the reference chapter in <code>skill/rules.yaml</code>.</small></div>
+<div class="card"><input type="file" id="file" accept="video/mp4,video/quicktime,video/webm"> <button id="go">Analyse</button>
+<div id="msg" style="margin-top:8px"></div><div class="bar"><i id="pb"></i></div></div>
+<div id="out" hidden>
+<div class="card"><b>Summary</b><p id="sum"></p></div>
+<div class="stage"><video id="v" controls playsinline></video><canvas id="c"></canvas></div>
+<small>Overlay: solid dots = measured landmarks · hollow/grey = low confidence · orange diamond + trail = <b>estimated</b> bar (from the shoulder, bar not detected).</small>
+<div class="card"><b>Findings</b> <small>(tap a finding to jump to the frame)</small><div id="fs"></div></div>
+<div class="card"><b>Not assessable from a side view</b><div id="na"></div></div></div>
+<script>
+const $=id=>document.getElementById(id);let R=null;
+$('go').onclick=()=>{const f=$('file').files[0];if(!f)return $('msg').textContent='Choose a video first.';
+ const fd=new FormData();fd.append('file',f);const x=new XMLHttpRequest();x.open('POST','/api/upload');
+ x.upload.onprogress=e=>{$('pb').style.width=(e.loaded/e.total*30)+'%';$('msg').textContent='Uploading…'};
+ x.onload=()=>{if(x.status!=200)return $('msg').textContent='Error: '+(JSON.parse(x.responseText).detail||x.status);poll(JSON.parse(x.responseText).id,f)};
+ x.onerror=()=>$('msg').textContent='Upload failed.';x.send(fd)};
+async function poll(id,f){const s=await (await fetch('/api/status/'+id)).json();
+ if(s.status=='error')return $('msg').textContent='Could not analyse: '+s.error;
+ $('pb').style.width=(30+s.progress*70)+'%';$('msg').textContent=s.stage+'…';
+ if(s.status!='done')return setTimeout(()=>poll(id,f),1000);
+ R=await (await fetch('/api/result/'+id)).json();$('msg').textContent='Done.';show(id)}
+function show(id){$('out').hidden=false;$('v').src='/api/video/'+id;$('sum').textContent=R.summary;
+ const reps=[...new Set(R.findings.map(f=>f.rep))];
+ $('fs').innerHTML=reps.map(r=>'<h4>Rep '+r+'</h4>'+R.findings.filter(f=>f.rep==r).map(f=>{const c=f.result.split(' ')[0];
+  return `<div class="f" onclick="seek(${f.time})"><span class="r ${c}">${f.result}</span> · ${f.title} <small>(@${f.time}s, frame ${f.frame}, source ${f.page})</small><br>${f.why}<br><small>${f.standard}</small>${f.tip?'<br>➜ '+f.tip:''}${f.uncertainty.length?'<br><small>⚠ '+f.uncertainty.join(' ')+'</small>':''}</div>`}).join('')).join('')||'No reps detected. Check framing/length.';
+ $('na').innerHTML=R.not_assessable.map(n=>`<div><b>${n.title}</b> <small>(${n.page})</small> – ${n.why}</div>`).join('');draw()}
+function seek(t){$('v').currentTime=t;$('v').pause()}
+const J=[[1,2],[2,3],[3,4],[4,5],[5,6]];
+function draw(){const v=$('v'),c=$('c');if(!R)return;c.width=v.clientWidth;c.height=v.clientHeight;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ const i=Math.min(Math.round(v.currentTime*R.fps),R.landmarks.length-1),L=R.landmarks[i];
+ if(L){const p=L.map(a=>[a[0]*c.width,a[1]*c.height,a[2]]);g.lineWidth=3;g.strokeStyle='#3b82f6';
+  J.forEach(([a,b])=>{g.beginPath();g.moveTo(p[a][0],p[a][1]);g.lineTo(p[b][0],p[b][1]);g.stroke()});
+  p.forEach(q=>{g.beginPath();g.arc(q[0],q[1],5,0,7);if(q[2]>=.5){g.fillStyle='#3b82f6';g.fill()}else{g.strokeStyle='#999';g.stroke()}});
+  g.strokeStyle='#f97316';g.lineWidth=2;g.beginPath();let st=false;
+  for(let k=Math.max(0,i-Math.round(R.fps*3));k<=i;k++){const a=R.landmarks[k];if(!a)continue;const x=a[1][0]*c.width,y=a[1][1]*c.height;st?g.lineTo(x,y):g.moveTo(x,y);st=true}g.stroke();
+  const s=p[1];g.beginPath();g.moveTo(s[0],s[1]-8);g.lineTo(s[0]+8,s[1]);g.lineTo(s[0],s[1]+8);g.lineTo(s[0]-8,s[1]);g.closePath();g.stroke();
+  const m=(p[5][0]+p[6][0])/2;g.setLineDash([4,4]);g.beginPath();g.moveTo(m,s[1]);g.lineTo(m,p[5][1]);g.stroke();g.setLineDash([])}
+ const r=R.bottoms.findIndex(b=>Math.abs(b-i)<R.fps*.3);if(r>=0){g.fillStyle='#fff';g.font='bold 16px sans-serif';g.fillText('Rep '+(r+1)+' bottom',10,24)}
+ v.requestVideoFrameCallback?v.requestVideoFrameCallback(draw):requestAnimationFrame(draw)}
+$('v').addEventListener('play',draw);$('v').addEventListener('seeked',draw);$('v').addEventListener('loadeddata',draw);
+</script></body></html>

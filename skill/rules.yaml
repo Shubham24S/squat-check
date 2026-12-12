@@ -1,0 +1,54 @@
+# Squat skill derived from the reference chapter "The Squat".
+# Pages are REFERENCE pages (1-35) = combined PDF pages 4-38 minus 3.
+# tolerance.source: "document" = number stated in the document; "app_assumption" = chosen by the app (shown to the user as such).
+# Edit this file (no code change, no restart) to change the assessment.
+version: 1
+rules:
+  - id: depth
+    title: Squat depth
+    page: "ref 2 (Fig 2-1), ref 15, ref 33"
+    standard: "Hip joint must drop below the top of the patella (below parallel). Partial squats do not meet the standard."
+    assessable: partial
+    note: "Side view can show hip vs knee height. The app uses the knee joint as a proxy for the top of the patella, so near-borderline reps are 'cannot assess'."
+    tolerance: {value: 0.03, unit: torso_lengths, source: app_assumption}
+    tip_fail: "Shove your knees out, look at a spot on the floor 4-5 ft ahead, and commit to going deeper (ref 22, ref 35)."
+  - id: back_angle
+    title: Back angle at the bottom
+    page: "ref 9 (Fig 2-5), ref 22 (Fig 2-13)"
+    standard: "Back (torso vs floor) is inclined at about 45 degrees at the bottom, not vertical."
+    assessable: partial
+    note: "Document says 'about 45 degrees' with no range. The +/- band is an app assumption. Torso line = shoulder-to-hip landmarks (spine curve not visible)."
+    tolerance: {value: 15, unit: degrees, source: app_assumption, target: 45}
+    tip_fail: "Sit back and lean forward; the back angle should not be vertical (ref 33). Keep the chest up so you do not fold flat (ref 35)."
+  - id: bar_midfoot
+    title: Bar over mid-foot at the bottom
+    page: "ref 8, ref 11, ref 22 (Fig 2-22)"
+    standard: "Bar stays directly over the middle of the foot through the range of motion."
+    assessable: partial
+    note: "Bar position is ESTIMATED from the shoulder landmark (bar not detected). Mid-foot = halfway between heel and toe landmarks."
+    tolerance: {value: 0.25, unit: foot_lengths, source: app_assumption}
+    tip_fail: "Keep the bar over mid-foot: sit back, keep knees out, avoid flopping forward (ref 22)."
+  - id: bar_path
+    title: Vertical bar path
+    page: "ref 6, ref 7 (Fig 2-3), ref 11"
+    standard: "A straight vertical line is the most efficient bar path."
+    assessable: partial
+    note: "Document gives no allowed deviation; band is an app assumption. Bar path is estimated from the shoulder landmark."
+    tolerance: {value: 0.30, unit: foot_lengths, source: app_assumption}
+    tip_fail: "Drive the hips straight up out of the bottom, not forward (ref 22)."
+  - id: knee_toe
+    title: Knee travel relative to toes
+    page: "ref 22"
+    standard: "Knees are just a little in front of the toes at the bottom."
+    assessable: partial
+    note: "'Just a little' has no number in the document; the limit is an app assumption."
+    tolerance: {value: 0.20, unit: foot_lengths, source: app_assumption}
+    tip_fail: "Sit the hips back more so the knees stay only slightly ahead of the toes (ref 22)."
+not_assessable_from_side_view:
+  - {id: knees_out, title: Knees tracking out in line with feet, page: "ref 14, ref 22, ref 33", why: "Needs front/rear view."}
+  - {id: stance, title: "Heel-width stance and ~30 degree toe-out", page: "ref 14, ref 19, ref 32", why: "Needs top/front view."}
+  - {id: eye_gaze, title: Eyes on floor 4-5 ft ahead, page: "ref 23-24, ref 26", why: "Eye direction not visible; head tilt is unreliable at video resolution."}
+  - {id: bar_on_back, title: Bar just below spine of scapula, page: "ref 13-14, ref 29-30", why: "Needs rear view and bare back."}
+  - {id: grip, title: "Grip, thumbs, wrists", page: "ref 27-29", why: "Not visible from side."}
+  - {id: rack_unrack, title: "Rack height, unrack and step-back, racking", page: "ref 26-27, ref 30-33", why: "Outside the set, or not visible."}
+  - {id: hip_drive, title: Hip drive (hips up, not chest up), page: "ref 3, ref 22, ref 35", why: "Muscle action not visible; only the vertical bar path is a visible proxy."}
